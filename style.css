@@ -1,0 +1,14 @@
+body {
+font-family: 'Inter', sans-serif;
+background-color: #f4f5f9;
+}
+
+@keyframes pulseRing {
+0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45); }
+70% { box-shadow: 0 0 0 12px rgba(99, 102, 241, 0); }
+100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+}
+
+.active-step-card {
+animation: pulseRing 1.8s infinite;
+}

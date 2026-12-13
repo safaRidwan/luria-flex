@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LURIA-FLEX — Digital Hand Motor Assessment (2 Tangan)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- MediaPipe Hands & Drawing Utils (Jalan Langsung di Browser / Vercel) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <!-- CSS Terpisah -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white font-extrabold text-lg sm:text-xl px-4 py-2 rounded-2xl shadow-sm">
+                    LURIA-FLEX
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-base sm:text-lg">Digital Luria Motor Assessment (2 Tangan)</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">Deteksi 10 Kombinasi Tangan Kanan & Kiri Lansia — Sudut Atas</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl">
+                <button id="btnMode10" onclick="selectMode('bimanual_10')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow cursor-pointer">
+                    1. 10 Kombinasi Tetap (9 Foto + 1 Ulang)
+                </button>
+                <button id="btnModeRandom" onclick="selectMode('bimanual_random')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-white cursor-pointer">
+                    2. 10 Kombinasi Acak (Tidak Urut)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Kolom Kiri: Kamera Webcam & Deteksi MediaPipe JS -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            <div class="bg-slate-900 rounded-3xl overflow-hidden shadow-lg border border-slate-800 relative">
+                <div class="bg-slate-800 px-4 py-3 flex items-center justify-between text-white border-b border-slate-700">
+                    <div class="flex items-center gap-2">
+                        <span id="camStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="camStatusText" class="text-xs sm:text-sm font-semibold text-slate-200">Menyiapkan Kamera...</span>
+                    </div>
+                    <span id="liveBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/30 border border-indigo-400 text-indigo-200">
+                        Menunggu 2 Tangan...
+                    </span>
+                </div>
+
+                <div class="relative w-full aspect-[4/3] bg-slate-950 flex items-center justify-center overflow-hidden">
+                    <video id="webcamVideo" class="hidden" playsinline muted autoplay></video>
+                    <canvas id="outputCanvas" class="w-full h-full object-cover"></canvas>
+
+                    <!-- Overlay Start -->
+                    <div id="startOverlay" class="absolute inset-0 bg-slate-900/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-white z-10">
+                        <div class="text-5xl mb-3">👐</div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">Pemeriksaan 10 Kombinasi 2 Tangan</h2>
+                        <p class="text-sm sm:text-base text-slate-200 max-w-md mb-6">
+                            Tunjukkan <strong>kedua tangan (Kiri & Kanan) bersamaan</strong> sesuai gambar target, lalu klik <strong>Mulai Pemeriksaan</strong>.
+                        </p>
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <button onclick="initCamera()" class="px-5 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base rounded-2xl shadow cursor-pointer">
+                                📷 Aktifkan Kamera
+                            </button>
+                            <button onclick="startExam()" class="px-8 py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg rounded-2xl shadow-lg cursor-pointer">
+                                ▶ Mulai Pemeriksaan (Start)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Banner Jeda Transisi -->
+                    <div id="transitionOverlay" class="hidden absolute inset-0 bg-indigo-950/85 flex flex-col items-center justify-center p-6 text-center text-white z-20">
+                        <span class="px-4 py-1 rounded-full bg-amber-400 text-slate-900 font-extrabold text-xs uppercase mb-2">
+                            Jeda Transisi (1.5 Detik)
+                        </span>
+                        <h3 class="text-2xl font-extrabold">Siapkan posisi tangan berikutnya...</h3>
+                        <p id="nextTargetText" class="text-lg font-bold text-indigo-200 mt-1"></p>
+                    </div>
+
+                    <!-- Toast Feedback -->
+                    <div id="feedbackToast" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base shadow-xl text-white z-20 whitespace-nowrap"></div>
+                </div>
+
+                <!-- Kontrol Kamera -->
+                <div class="bg-slate-50 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="initCamera()" class="px-3.5 py-2 bg-white border border-slate-300 hover:bg-indigo-50 rounded-xl font-bold text-xs sm:text-sm cursor-pointer">
+                            📷 Muat Ulang
+                        </button>
+                        <button onclick="toggleMirror()" class="px-3.5 py-2 bg-white border border-slate-300 hover:bg-indigo-50 rounded-xl font-bold text-xs sm:text-sm cursor-pointer">
+                            🔄 <span id="mirrorBtnText">Mode Cermin</span>
+                        </button>
+                        <div class="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <label for="durationSelect" class="font-bold">Tempo:</label>
+                            <select id="durationSelect" onchange="updateDurationPreview()" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-bold">
+                                <option value="8" selected>Lansia - Santai (8 dtk)</option>
+                                <option value="12">Lansia - Sangat Santai (12 dtk)</option>
+                                <option value="5">Standar (5 dtk)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="btnReset" onclick="resetExam()" class="hidden px-4 py-2 bg-rose-100 text-rose-700 font-bold text-xs sm:text-sm rounded-xl cursor-pointer">
+                        ⏹ Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Simulasi Tombol Manual 9 Kombinasi -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200">
+                <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">Uji Simulasi Manual (Kombinasi Kiri + Kanan)</h3>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <button onclick="evaluateBimanualInput('FIST','FIST')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">1. Ki:FIST + Ka:FIST</button>
+                    <button onclick="evaluateBimanualInput('EDGE','PALM')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">2. Ki:EDGE + Ka:PALM</button>
+                    <button onclick="evaluateBimanualInput('EDGE','EDGE')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">3. Ki:EDGE + Ka:EDGE</button>
+                    <button onclick="evaluateBimanualInput('FIST','EDGE')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">4. Ki:FIST + Ka:EDGE</button>
+                    <button onclick="evaluateBimanualInput('FIST','PALM')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">5. Ki:FIST + Ka:PALM</button>
+                    <button onclick="evaluateBimanualInput('EDGE','FIST')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">6. Ki:EDGE + Ka:FIST</button>
+                    <button onclick="evaluateBimanualInput('PALM','EDGE')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">7. Ki:PALM + Ka:EDGE</button>
+                    <button onclick="evaluateBimanualInput('PALM','PALM')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">8. Ki:PALM + Ka:PALM</button>
+                    <button onclick="evaluateBimanualInput('PALM','FIST')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-100 border border-slate-300 font-bold cursor-pointer">9. Ki:PALM + Ka:FIST</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kolom Kanan: Target & Hasil -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+            <!-- Panel Aktif -->
+            <div id="activePanel" class="bg-white rounded-3xl p-6 shadow-md border border-slate-200 flex flex-col gap-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <span id="badgeLabel" class="text-xs font-bold uppercase text-indigo-600">POLA 1: 10 KOMBINASI TETAP</span>
+                        <h2 id="titleLabel" class="text-base sm:text-lg font-extrabold text-slate-800">10 Kombinasi Tangan Kiri & Kanan</h2>
+                    </div>
+                    <span id="stepCounter" class="text-2xl font-extrabold text-indigo-600">0 / 10</span>
+                </div>
+
+                <div id="targetCard" class="bg-amber-50/70 border-2 border-amber-200 rounded-3xl p-4 text-center">
+                    <div class="flex items-center justify-center gap-2 mb-2.5">
+                        <span id="leftBadge" class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase bg-blue-600 text-white">
+                            KIRI: FIST
+                        </span>
+                        <span id="rightBadge" class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase bg-purple-600 text-white">
+                            KANAN: FIST
+                        </span>
+                    </div>
+
+                    <!-- Foto Asli 2 Tangan (Diputar 90 derajat ke kanan agar tangan menghadap ke atas & pas bingkai) -->
+                    <div id="targetSvgBox" class="w-72 h-44 sm:w-80 sm:h-48 mx-auto bg-amber-950/10 rounded-2xl border-2 border-amber-400 overflow-hidden mb-3 shadow-inner relative flex items-center justify-center"></div>
+
+                    <h3 id="targetTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1">KIRI: FIST + KANAN: FIST</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 mb-3">Tunjukkan kedua tangan bersamaan. Salah langsung lanjut.</p>
+
+                    <div class="w-full bg-slate-200 h-3.5 rounded-full overflow-hidden">
+                        <div id="timerBar" class="bg-indigo-600 h-full w-full transition-all duration-100"></div>
+                    </div>
+                    <div class="flex justify-between text-xs font-bold text-slate-600 mt-1">
+                        <span>Sisa waktu</span>
+                        <span id="timerText">8.0 dtk</span>
+                    </div>
+                </div>
+
+                <!-- Grid 10 Langkah -->
+                <div id="seqGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+            </div>
+
+            <!-- Panel Skor Akhir -->
+            <div id="resultPanel" class="hidden bg-white rounded-3xl p-6 shadow-lg border-2 border-indigo-200 flex flex-col gap-4">
+                <div class="bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold py-3 px-4 rounded-2xl text-center">
+                    ✓ Pemeriksaan Selesai!
+                </div>
+                <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-3xl p-6 text-white text-center">
+                    <span class="text-xs uppercase font-bold text-indigo-200">Skor Akurasi</span>
+                    <div id="resPercent" class="text-5xl font-extrabold my-1">0%</div>
+                    <p id="resFraction" class="text-sm text-indigo-100"></p>
+                </div>
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-sm">
+                    <div class="flex justify-between font-semibold"><span>✓ Gerakan Benar</span><span id="resCorrect" class="font-extrabold">0</span></div>
+                    <div class="flex justify-between font-semibold"><span>! Kesalahan Urutan/Tangan</span><span id="resWrong" class="font-extrabold">0</span></div>
+                    <div class="flex justify-between font-semibold"><span>▲ Gerakan Terlewat</span><span id="resMissed" class="font-extrabold">0</span></div>
+                    <div class="flex justify-between font-semibold"><span>⏱ Waktu Pengerjaan</span><span id="resDuration" class="font-extrabold">0.0 s</span></div>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-sm text-slate-700">
+                    <strong>Rekomendasi:</strong> <span id="resRec"></span>
+                </div>
+                <button onclick="resetExam()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl cursor-pointer">
+                    🔄 Ulangi Pemeriksaan Baru
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- File JavaScript Terpisah -->
+    <script src="app.js"></script>
+</body>
+</html>
