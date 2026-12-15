@@ -12,3 +12,17 @@ background-color: #f4f5f9;
 .active-step-card {
 animation: pulseRing 1.8s infinite;
 }
+
+@media print {
+.no-print {
+display: none !important;
+}
+body {
+background-color: #ffffff;
+}
+#page4 {
+box-shadow: none !important;
+border: none !important;
+padding: 0 !important;
+}
+}
