@@ -12,7 +12,7 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Header & Stepper Navigasi 4 Halaman -->
+    <!-- Header & Stepper Navigasi 5 Halaman -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-3">
@@ -184,7 +184,7 @@
                             </span>
                             <h2 id="overlayHeading" class="text-2xl sm:text-3xl font-extrabold mb-2">Siap Mulai Uji Coba</h2>
                             <p id="overlayDesc" class="text-sm sm:text-base text-slate-200 max-w-md mb-6">
-                                Latihan <strong>4 gerakan</strong> (2 Kanan & 2 Kiri) untuk membiasakan diri sebelum tes sesungguhnya.
+                                Latihan <strong>3 kombinasi gerakan</strong> (Kiri & Kanan bersamaan) untuk membiasakan diri sebelum tes sesungguhnya.
                             </p>
                             <div class="flex flex-wrap items-center justify-center gap-3">
                                 <button onclick="initCamera()" class="px-5 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-2xl shadow cursor-pointer">
@@ -201,14 +201,14 @@
                             <div class="text-5xl mb-3">✅</div>
                             <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">Uji Coba Selesai!</h2>
                             <p id="practiceSummaryText" class="text-sm sm:text-base text-slate-200 max-w-md mb-6">
-                                Anda sudah memahami cara kerja kamera dan deteksi gerakan. Sekarang mari lanjut ke <strong>Tes Utama (10 Gerakan Acak)</strong>.
+                                Anda sudah memahami cara kerja kamera dan deteksi gerakan. Sekarang mari lanjut ke <strong>Tes Utama (10 Kombinasi Acak)</strong>.
                             </p>
                             <div class="flex flex-wrap items-center justify-center gap-3">
                                 <button onclick="startExam()" class="px-5 py-3.5 bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm rounded-2xl cursor-pointer">
                                     🔄 Ulangi Latihan
                                 </button>
                                 <button onclick="enterExamStage('real')" class="px-8 py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg rounded-2xl shadow-lg cursor-pointer">
-                                    ▶ Lanjut ke Tes Utama (10 Gerakan) →
+                                    ▶ Lanjut ke Tes Utama (10 Kombinasi) →
                                 </button>
                             </div>
                         </div>
@@ -216,9 +216,9 @@
                         <!-- Banner Jeda Transisi -->
                         <div id="transitionOverlay" class="hidden absolute inset-0 bg-indigo-950/85 flex flex-col items-center justify-center p-6 text-center text-white z-20">
                             <span class="px-4 py-1 rounded-full bg-amber-400 text-slate-900 font-extrabold text-xs uppercase mb-2">
-                                Persiapan Gerakan Berikutnya (1.2 Detik)
+                                Persiapan Gerakan Berikutnya (2.5 Detik)
                             </span>
-                            <h3 class="text-2xl font-extrabold">Siapkan tangan berikutnya...</h3>
+                            <h3 class="text-2xl font-extrabold">Siapkan posisi kedua tangan berikutnya...</h3>
                             <p id="nextTargetText" class="text-lg font-bold text-indigo-200 mt-1"></p>
                         </div>
 
@@ -308,9 +308,9 @@
                     <div>
                         <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
                             <span id="seqListCaption">Urutan Latihan:</span>
-                            <span id="seqSplitCaption">2 Kanan • 2 Kiri</span>
+                            <span id="seqSplitCaption">2 Tangan Simultan</span>
                         </div>
-                        <div id="seqGrid" class="grid grid-cols-4 gap-1.5"></div>
+                        <div id="seqGrid" class="grid grid-cols-3 gap-1.5"></div>
                     </div>
                 </div>
             </div>
@@ -354,18 +354,32 @@
                 </div>
             </div>
 
-            <!-- 2. Tabel Perbandingan Kanan vs Kiri Terpisah -->
+            <!-- 2. Kartu Kategori Matriks Skor 0-3 -->
+            <div id="evalMatrixBanner" class="rounded-3xl p-6 text-white shadow-md bg-gradient-to-br from-emerald-600 to-teal-700 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-white/85">Kategori Hasil Akhir</span>
+                    <span id="evalOverallScorePill" class="px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white font-extrabold text-xs uppercase">
+                        Skor 3 • NORMAL
+                    </span>
+                </div>
+                <div>
+                    <h3 id="evalOverallCategory" class="text-2xl sm:text-3xl font-extrabold">Baik</h3>
+                    <p id="evalOverallCriteria" class="text-xs sm:text-sm text-white/90 mt-1">Kriteria: Benar lebih dari 6 dari 10 siklus.</p>
+                </div>
+            </div>
+
+            <!-- 3. Tabel Perbandingan Kanan vs Kiri Terpisah -->
             <div>
-                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-3">Hasil Pemeriksaan Tiap Sisi (Dinilai Terpisah dari 10 Gerakan)</h3>
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-3">Hasil Pemeriksaan</h3>
                 <div class="overflow-x-auto rounded-2xl border border-slate-200">
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
                             <tr class="bg-indigo-50 text-indigo-950 border-b border-slate-200">
                                 <th class="py-3 px-4 font-extrabold">Sisi Tangan</th>
-                                <th class="py-3 px-4 font-extrabold">Waktu Total (Detik)</th>
+                                <th class="py-3 px-4 font-extrabold">Waktu Total</th>
                                 <th class="py-3 px-4 font-extrabold">Benar / Salah</th>
-                                <th class="py-3 px-4 font-extrabold">Akurasi (%)</th>
-                                <th class="py-3 px-4 font-extrabold">Status Akhir Sisi</th>
+                                <th class="py-3 px-4 font-extrabold">Akurasi</th>
+                                <th class="py-3 px-4 font-extrabold">Kategori Skor (0–3)</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
@@ -392,15 +406,15 @@
                 </div>
             </div>
 
-            <!-- 3. Interpretasi Hasil Tes (Bahasa Awam untuk Pasien) -->
+            <!-- 4. Interpretasi Hasil Tes -->
             <div class="bg-indigo-50/80 border-2 border-indigo-200 rounded-2xl p-5 space-y-2.5">
                 <h3 class="text-base font-extrabold text-indigo-950 flex items-center gap-2">
-                    <span>📋</span> Interpretasi Hasil Tes (Untuk Pasien & Keluarga)
+                    <span>📋</span> Interpretasi Hasil Tes
                 </h3>
                 <div id="evalLaymanInterpretations" class="space-y-2 text-sm sm:text-base text-slate-800"></div>
             </div>
 
-            <!-- 4. Penjelasan Pengaruh Riwayat Penyakit & Dasar Ilmiah -->
+            <!-- 5. Penjelasan Pengaruh Riwayat Penyakit & Dasar Ilmiah -->
             <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 space-y-3">
                 <h3 class="text-base font-extrabold text-amber-950 flex items-center gap-2">
                     <span>🩺</span> Penjelasan Pengaruh Riwayat Penyakit
@@ -408,7 +422,7 @@
                 <div id="evalHistoryExplanations" class="space-y-3 text-sm text-slate-800"></div>
             </div>
 
-            <!-- 5. Kalimat Penutup & Daftar Pustaka -->
+            <!-- 6. Kalimat Penutup & Daftar Pustaka -->
             <div class="bg-slate-100 border border-slate-300 rounded-2xl p-4 text-xs sm:text-sm text-slate-700">
                 <strong>Catatan Penting:</strong> Hasil ini adalah gambaran awal (screening) dan bukan diagnosis medis. Hasil dapat dipengaruhi rasa lelah, nyeri, penglihatan, pendengaran, dan kondisi kesehatan Anda. Mohon bicarakan hasil ini dengan fisioterapis atau dokter Anda.
             </div>

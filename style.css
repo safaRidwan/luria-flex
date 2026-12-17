@@ -14,15 +14,31 @@ animation: pulseRing 1.8s infinite;
 }
 
 @media print {
+* {
+-webkit-print-color-adjust: exact !important;
+print-color-adjust: exact !important;
+}
+body {
+background-color: #ffffff !important;
+}
 .no-print {
 display: none !important;
 }
-body {
-background-color: #ffffff;
-}
-#page4 {
+#page5 {
 box-shadow: none !important;
 border: none !important;
 padding: 0 !important;
+}
+#evalMatrixBanner {
+border: 2px solid #94a3b8 !important;
+background: #f8fafc !important;
+color: #0f172a !important;
+}
+#evalMatrixBanner * {
+color: #0f172a !important;
+}
+#evalOverallScorePill {
+background: #e2e8f0 !important;
+border: 1px solid #94a3b8 !important;
 }
 }
